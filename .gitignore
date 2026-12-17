@@ -1,45 +1,268 @@
-### R ###
-# History files
+# -----------------------------
+# Operating system files
+# -----------------------------
+
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
+
+
+# -----------------------------
+# Positron / VS Code
+# -----------------------------
+
+.vscode/
+.positron/
+
+# Keep shared editor settings only when intentionally committed
+# !.vscode/settings.json
+# !.vscode/extensions.json
+
+
+# -----------------------------
+# R
+# -----------------------------
+
 .Rhistory
 .Rapp.history
-
-# Session Data files
 .RData
-
-# User-specific files
+.RDataTmp
 .Ruserdata
-
-# Example code in package build process
-*-Ex.R
-
-# Output files from R CMD build
-/*.tar.gz
-
-# Output files from R CMD check
-/*.Rcheck/
-
-# RStudio files
 .Rproj.user/
+.Rproj.user.shared/
 
-# produced vignettes
-vignettes/*.html
-vignettes/*.pdf
+# R package build/check output
+*.Rcheck/
+*.tar.gz
+src/*.o
+src/*.so
+src/*.dll
 
-# OAuth2 token, see https://github.com/hadley/httr/releases/tag/v0.3
-.httr-oauth
+# renv
+renv/library/
+renv/staging/
+renv/python/
+renv/local/
+renv/cellar/
 
-# knitr and R markdown default cache directories
-/*_cache/
-/cache/
+# Keep the lockfile and activation files
+!renv.lock
+!renv/activate.R
+!renv/settings.json
 
-# Temporary files created by R markdown
+
+# -----------------------------
+# Python
+# -----------------------------
+
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.pyright/
+.ruff_cache/
+.hypothesis/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Keep uv lockfiles
+!uv.lock
+
+
+# -----------------------------
+# SQL and databases
+# -----------------------------
+
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.duckdb
+*.duckdb.wal
+
+# Database exports and dumps
+*.sql.gz
+*.dump
+*.bak
+
+
+# -----------------------------
+# Quarto / Markdown output
+# -----------------------------
+
+.quarto/
+_freeze/
+_site/
+_book/
+_files/
 *.utf8.md
 *.knit.md
 
-### R.Bookdown Stack ###
-# R package: bookdown caching files
-/*_files/
+# Rendered document intermediates
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
 
-### Files not to be made public ###
-data/
-qualtrics_api_key.txt
+
+# -----------------------------
+# Data files
+# -----------------------------
+
+# Raw, private, or generated data
+data/raw/
+data/private/
+data/interim/
+data/processed/
+data/external/
+data/cache/
+
+# Common data formats
+*.csv
+*.tsv
+*.parquet
+*.feather
+*.arrow
+*.fst
+*.rds
+*.RDS
+*.rda
+*.RData
+*.sav
+*.zsav
+*.dta
+*.sas7bdat
+*.xlsx
+*.xls
+
+# Allow intentionally tracked example or metadata files
+!data/README.md
+!data/**/README.md
+!data/example/
+!data/example/**
+!data/metadata/
+!data/metadata/**
+
+
+# -----------------------------
+# Models and generated artifacts
+# -----------------------------
+
+models/
+artifacts/
+outputs/
+results/
+reports/
+reports/generated/
+figures/generated/
+
+*.pkl
+*.pickle
+*.joblib
+*.onnx
+*.pt
+*.pth
+*.h5
+
+
+# -----------------------------
+# Logs, caches, and temporary files
+# -----------------------------
+
+*.log
+logs/
+cache/
+tmp/
+temp/
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+
+# -----------------------------
+# Secrets and environment files
+# -----------------------------
+
+.env
+.env.*
+!.env.example
+.Renviron
+.Renviron.*
+.Rprofile.local
+*.pem
+*.key
+credentials.*
+secrets.*
+config.local.*
+auth/
+
+
+# -----------------------------
+# API and cloud credentials
+# -----------------------------
+
+.google/
+.aws/
+.azure/
+.gcloud/
+.kaggle/
+.qualtrics/
+
+
+# -----------------------------
+# Node.js and frontend tools
+# -----------------------------
+
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+.yarn/cache/
+.next/
+.nuxt/
+.svelte-kit/
+
+
+# -----------------------------
+# Miscellaneous generated files
+# -----------------------------
+
+coverage/
+vendor/
+.DS_Store?
