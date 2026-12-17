@@ -1,4 +1,3 @@
-# Load the API key --------------------------------------------------------
 qualtRics::qualtrics_api_credentials(
   api_key = Sys.getenv("QUALTRICS_API_TOKEN"),
   base_url = "kennesaw.co1.qualtrics.com",
@@ -6,11 +5,8 @@ qualtRics::qualtrics_api_credentials(
   overwrite = TRUE
 )
 
-survey <- qualtRics::all_surveys() %>%
-  filter(name == "Alcohol Misuse")
-
-data_alcohol <- qualtRics::fetch_survey(
-  surveyID = survey$id,
+alcohol <- qualtRics::fetch_survey(
+  surveyID = Sys.getenv("QUALTRICS_SURVEY_SUBSTANCE_USE"),
   verbose = TRUE,
   label = FALSE,
   convert = FALSE
