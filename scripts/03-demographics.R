@@ -1,5 +1,3 @@
-# DEMOGRAPHIC SUMMARY ---------------------------------------------------------
-
 summarize_demographic <- function(data, var, label, sort = TRUE) {
   data |>
     count(category = {{ var }}, sort = sort) |>

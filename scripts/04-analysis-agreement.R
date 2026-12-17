@@ -1,95 +1,76 @@
 ## Helper Function: Agree and Strongly Agree as Percentage of Responses
 function_agree <- function(x) {
-  ifelse(
-    is.numeric(x),
-    round(sum(x >= 4, na.rm = TRUE) / sum(x >= 0, na.rm = TRUE), 5),
-    'N/A'
-  )
+  if (!is.numeric(x)) {
+    return(NA_real_)
+  }
+
+  x <- x[x %in% 1:5]
+
+  if (length(x) == 0) {
+    return(NA_real_)
+  }
+
+  mean(x >= 4)
 }
+
+
+# Define survey items and labels
+agree_items <- c(
+  know_post_insights = "Improved Knowledge: Insights",
+  know_post_resources = "Improved Knowledge: Resources",
+  know_post_comfort = "Improved Knowledge: Comfort",
+  intent_to_use = "Intent to Use the Information",
+  satisfaction_content = "Satisfaction: Content",
+  satisfaction_usefulness = "Satisfaction: Usefulness",
+  satisfaction_clear_purpose = "Satisfaction: Clarity of Purpose",
+  satisfaction_overall = "Satisfaction: Overall"
+)
+
+
+# Subset post-test responses
+alcohol_post <-
+  alcohol |>
+  filter(after == 1, !is.na(service)) |>
+  select(service, all_of(names(agree_items)))
 
 
 # Create Quantitative Analysis Table: Agreed
 agreed_alcohol <-
   bind_rows(
-    alcohol %>%
-      filter(after == 1) %>%
-      group_by(service) %>%
-      select(
-        #know_signs,
-        #know_reduction,
-        #know_effects,
-        know_post_insights,
-        know_post_resources,
-        know_post_comfort,
-        intent_to_use,
-        satisfaction_content,
-        satisfaction_usefullness,
-        satisfaction_clear_purpose,
-        satisfaction_overall
-      ) %>%
-      transmute(across(everything(), function_agree)) %>%
-      unique() %>%
-      filter(!is.na(service)) %>%
-      select(service, everything()),
-
-    alcohol %>%
-      filter(after == 1) %>%
-      select(
-        #know_signs,
-        #know_reduction,
-        #know_effects,
-        know_post_insights,
-        know_post_resources,
-        know_post_comfort,
-        intent_to_use,
-        satisfaction_content,
-        satisfaction_usefullness,
-        satisfaction_clear_purpose,
-        satisfaction_overall
-      ) %>%
-      transmute(across(everything(), function_agree)) %>%
-      unique() %>%
-      mutate(service = 'total') %>%
-      select(service, everything()),
-  ) %>%
-  arrange(service) %>% # arrange alphabetically by service
-  bind_cols(
-    bind_rows(
-      alcohol %>%
-        filter(after == 1 & !is.na(service)) %>%
-        count(service),
-      alcohol %>%
-        filter(after == 1) %>%
-        filter(!is.na(service)) %>%
-        count() %>%
-        mutate(service = 'total')
-    ) %>%
-      arrange(service) %>% # arrange alphabetically by service to match above
-      select(n)
-  ) %>%
-  select(service, n, everything())
+    alcohol_post,
+    alcohol_post |> mutate(service = "total")
+  ) |>
+  summarise(
+    n = n(),
+    across(all_of(names(agree_items)), function_agree),
+    .by = service
+  ) |>
+  arrange(service)
 
 agreed_alcohol
 
 
 # Write results to file
-agreed_alcohol %>%
-  pivot_longer(-service) %>%
-  pivot_wider(id_cols = name, names_from = service, values_from = value) %>%
+agreed_alcohol |>
+  pivot_longer(
+    -service,
+    names_to = "Item",
+    values_to = "value"
+  ) |>
+  pivot_wider(
+    names_from = service,
+    values_from = value
+  ) |>
   mutate(
-    name = c(
-      'n',
-      'Improved Knowledge: Insights',
-      'Improved Knowledge: Resources',
-      'Improved Knowledge: Comfort',
-      'Intent to Use the Information',
-      'Satisfaction: Content',
-      'Satisfaction: Usefulness',
-      'Satisfaction: Clarity of Purpose',
-      'Satisfaction: Overall'
-    )
-  ) %>%
-  select(name, total, fire, police) %>%
-  rename(Item = name, `Total` = total, Fire = fire, Police = police) %>%
-  mutate(across(where(is.numeric), ~ round(.x, digits = 2))) %>%
-  write_csv(here::here(paste0('output/agreed-alcohol-', Sys.Date(), '.csv')))
+    Item = recode(Item, !!!agree_items),
+    across(where(is.numeric), ~ round(.x, 2))
+  ) |>
+  select(
+    Item,
+    Total = total,
+    Fire = fire,
+    Police = police
+  ) |>
+  write_csv(
+    here::here("output", paste0("agreed-alcohol-", Sys.Date(), ".csv"))
+  )
