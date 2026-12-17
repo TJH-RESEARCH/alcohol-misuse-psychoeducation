@@ -1,48 +1,29 @@
+# DEMOGRAPHIC SUMMARY ---------------------------------------------------------
+
+summarize_demographic <- function(data, var, label, sort = TRUE) {
+  data |>
+    count(category = {{ var }}, sort = sort) |>
+    mutate(
+      variable = label,
+      category = as.character(category),
+      perc = round(n / sum(n), 2)
+    ) |>
+    select(variable, everything())
+}
+
+alcohol_pre <-
+  alcohol |>
+  filter(after == 0)
+
 demographics_alcohol <-
   bind_rows(
-    alcohol %>%
-      filter(after == 0) %>% # After data had no demos
-      count(age) %>%
-      mutate(perc = n / sum(n)) %>%
-      rename(category = 1) %>%
-      mutate(category = as.character(category), variable = 'Age') %>%
-      select(variable, everything()),
-
-    alcohol %>%
-      filter(after == 0) %>%
-      count(gender) %>%
-      mutate(perc = n / sum(n)) %>%
-      arrange(desc(perc)) %>%
-      rename(category = 1) %>%
-      mutate(variable = 'Gender') %>%
-      select(variable, everything()),
-
-    alcohol %>%
-      filter(after == 0) %>%
-      count(supervisor) %>%
-      mutate(perc = n / sum(n)) %>%
-      arrange(desc(perc)) %>%
-      rename(category = 1) %>%
-      mutate(variable = 'Supervisor') %>%
-      select(variable, everything()),
-
-    alcohol %>%
-      filter(after == 0) %>%
-      count(service) %>%
-      mutate(perc = n / sum(n)) %>%
-      arrange(desc(perc)) %>%
-      mutate(service = str_to_title(service)) %>%
-      rename(category = 1) %>%
-      mutate(variable = 'Service') %>%
-      select(variable, everything()),
-  ) %>%
-  mutate(
-    perc = round(perc, digits = 2)
+    summarize_demographic(alcohol_pre, age, 'Age', sort = FALSE),
+    summarize_demographic(alcohol_pre, gender, 'Gender'),
+    summarize_demographic(alcohol_pre, supervisor, 'Supervisor'),
+    summarize_demographic(alcohol_pre, str_to_title(service), 'Service')
   )
 
-demographics_alcohol %>%
-  write_csv(here::here(paste0(
-    'output/demographics-alcohol-',
-    Sys.Date(),
-    '.csv'
-  )))
+demographics_alcohol |>
+  write_csv(
+    here::here('output', paste0('demographics-alcohol-', Sys.Date(), '.csv'))
+  )
