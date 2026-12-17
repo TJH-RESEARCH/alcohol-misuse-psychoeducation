@@ -1,178 +1,75 @@
-custom_t_test <-
-  function(x) {
-    x %>%
-      transmute(
-        n = n(),
-        before_mean = mean(before),
-        before_sd = sd(before),
-        after_mean = mean(after),
-        after_sd = sd(after),
-        diff = after - before,
-        mean_diff = mean(diff),
-        sd_diff = sd(diff),
-        d = mean_diff / sd_diff,
-        t = (mean_diff - 0) / (sd_diff / sqrt(nrow(.))),
-        df = n - 1,
-        p_t = pt(t, df = df, lower.tail = FALSE)
-      ) %>%
-      select(-diff) %>%
-      unique()
-  }
+# Helper function: Paired-samples t-test
+custom_t_test <- function(data) {
+  data |>
+    mutate(diff = after - before) |>
+    summarise(
+      n = n(),
+      before_mean = mean(before),
+      before_sd = sd(before),
+      after_mean = mean(after),
+      after_sd = sd(after),
+      mean_diff = mean(diff),
+      sd_diff = sd(diff),
+      d = mean_diff / sd_diff,
+      t = d * sqrt(n),
+      df = n - 1,
+      p_t = pt(t, df = df, lower.tail = FALSE),
+      .groups = "drop"
+    )
+}
 
 
+# Specify outcomes
+items_alcohol <- c(
+  "know_signs",
+  "know_reduction",
+  "know_effects"
+)
+
+
+# Calculate paired-samples t-tests
 t_tests_alcohol <-
-  bind_rows(
-    # I can recognize warning signs for alcohol misuse in someone else or myself.
+  alcohol |>
+  filter(match_before_after == 1) |>
+  select(id, after, police, fire, all_of(items_alcohol)) |>
 
-    ## Total sample
-    alcohol %>%
-      filter(match_before_after == 1) %>%
-      select(id, after, know_signs) %>%
-      pivot_wider(
-        id_cols = id,
-        names_from = after,
-        values_from = know_signs,
-        values_fn = list
-      ) %>%
-      rename(before = `0`, after = `1`) %>%
-      unnest(c(before, after)) %>%
-      filter(!is.na(before) & !is.na(after)) %>%
-      custom_t_test() %>%
-      mutate(item = 'signs', service = 'total'), # Label the item and sample
+  # Create total sample and service subgroups
+  mutate(total = 1) |>
+  pivot_longer(
+    cols = c(total, police, fire),
+    names_to = "service",
+    values_to = "included"
+  ) |>
+  filter(included == 1) |>
 
-    ## Police
-    alcohol %>%
-      filter(match_before_after == 1 & police == 1) %>%
-      select(id, after, know_signs) %>%
-      pivot_wider(
-        id_cols = id,
-        names_from = after,
-        values_from = know_signs,
-        values_fn = list
-      ) %>%
-      rename(before = `0`, after = `1`) %>%
-      unnest(c(before, after)) %>%
-      filter(!is.na(before) & !is.na(after)) %>%
-      custom_t_test() %>%
-      mutate(item = 'signs', service = 'police'), # Label the item and sample
+  # Reshape outcomes into a single column
+  pivot_longer(
+    cols = all_of(items_alcohol),
+    names_to = "item",
+    names_prefix = "know_",
+    values_to = "score"
+  ) |>
 
-    ## Fire
-    alcohol %>%
-      filter(match_before_after == 1 & fire == 1) %>%
-      select(id, after, know_signs) %>%
-      pivot_wider(
-        id_cols = id,
-        names_from = after,
-        values_from = know_signs,
-        values_fn = list
-      ) %>%
-      rename(before = `0`, after = `1`) %>%
-      unnest(c(before, after)) %>%
-      filter(!is.na(before) & !is.na(after)) %>%
-      custom_t_test() %>%
-      mutate(item = 'signs', service = 'fire'), # Label the item and sample
+  # Pair before and after responses
+  pivot_wider(
+    id_cols = c(id, item, service),
+    names_from = after,
+    values_from = score
+  ) |>
+  rename(before = `0`, after = `1`) |>
+  drop_na(before, after) |>
 
-    # I am aware of strategies to reduce my own drinking if needed.
+  # Calculate statistics
+  group_by(item, service) |>
+  custom_t_test() |>
 
-    ## Total sample
-    alcohol %>%
-      filter(match_before_after == 1) %>%
-      select(id, after, know_reduction) %>%
-      pivot_wider(
-        id_cols = id,
-        names_from = after,
-        values_from = know_reduction,
-        values_fn = list
-      ) %>%
-      rename(before = `0`, after = `1`) %>%
-      unnest(c(before, after)) %>%
-      filter(!is.na(before) & !is.na(after)) %>%
-      custom_t_test() %>%
-      mutate(item = 'reduction', service = 'total'), # Label the item and sample
+  # Restore original item and service ordering
+  arrange(
+    match(item, str_remove(items_alcohol, "^know_")),
+    match(service, c("total", "police", "fire"))
+  ) |>
 
-    ## Police
-    alcohol %>%
-      filter(match_before_after == 1 & police == 1) %>%
-      select(id, after, know_reduction) %>%
-      pivot_wider(
-        id_cols = id,
-        names_from = after,
-        values_from = know_reduction,
-        values_fn = list
-      ) %>%
-      rename(before = `0`, after = `1`) %>%
-      unnest(c(before, after)) %>%
-      filter(!is.na(before) & !is.na(after)) %>%
-      custom_t_test() %>%
-      mutate(item = 'reduction', service = 'police'), # Label the item and sample
-
-    ## Fire
-    alcohol %>%
-      filter(match_before_after == 1 & fire == 1) %>%
-      select(id, after, know_reduction) %>%
-      pivot_wider(
-        id_cols = id,
-        names_from = after,
-        values_from = know_reduction,
-        values_fn = list
-      ) %>%
-      rename(before = `0`, after = `1`) %>%
-      unnest(c(before, after)) %>%
-      filter(!is.na(before) & !is.na(after)) %>%
-      custom_t_test() %>%
-      mutate(item = 'reduction', service = 'fire'), # Label the item and sample
-
-    # I am aware of the health effects alcohol has on my body.
-
-    ## Total sample
-    alcohol %>%
-      filter(match_before_after == 1) %>%
-      select(id, after, know_effects) %>%
-      pivot_wider(
-        id_cols = id,
-        names_from = after,
-        values_from = know_effects,
-        values_fn = list
-      ) %>%
-      rename(before = `0`, after = `1`) %>%
-      unnest(c(before, after)) %>%
-      filter(!is.na(before) & !is.na(after)) %>%
-      custom_t_test() %>%
-      mutate(item = 'effects', service = 'total'), # Label the item and sample
-
-    ## Police
-    alcohol %>%
-      filter(match_before_after == 1 & police == 1) %>%
-      select(id, after, know_effects) %>%
-      pivot_wider(
-        id_cols = id,
-        names_from = after,
-        values_from = know_effects,
-        values_fn = list
-      ) %>%
-      rename(before = `0`, after = `1`) %>%
-      unnest(c(before, after)) %>%
-      filter(!is.na(before) & !is.na(after)) %>%
-      custom_t_test() %>%
-      mutate(item = 'effects', service = 'police'), # Label the item and sample
-
-    ## Fire
-    alcohol %>%
-      filter(match_before_after == 1 & fire == 1) %>%
-      select(id, after, know_effects) %>%
-      pivot_wider(
-        id_cols = id,
-        names_from = after,
-        values_from = know_effects,
-        values_fn = list
-      ) %>%
-      rename(before = `0`, after = `1`) %>%
-      unnest(c(before, after)) %>%
-      filter(!is.na(before) & !is.na(after)) %>%
-      custom_t_test() %>%
-      mutate(item = 'effects', service = 'fire') # Label the item and sample
-  ) %>%
-  select(item, service, everything()) %>%
+  # Format results
   pivot_wider(
     id_cols = item,
     names_from = service,
@@ -181,17 +78,16 @@ t_tests_alcohol <-
 
 t_tests_alcohol
 
-t_tests_alcohol %>%
+
+# Export selected statistics
+t_tests_alcohol |>
   select(
     item,
-    d_total,
-    t_total,
-    p_t_total,
-    d_fire,
-    t_fire,
-    p_t_fire,
-    d_police,
-    t_police,
-    p_t_police
-  ) %>%
-  write_csv(here::here(paste0('output/t-test-alcohol-', Sys.Date(), '.csv')))
+    matches("^(d|t|p_t)_total$"),
+    matches("^(d|t|p_t)_fire$"),
+    matches("^(d|t|p_t)_police$")
+  ) |>
+  mutate(across(where(is.numeric), ~ round(.x, 2))) |>
+  write_csv(
+    here::here("output", paste0("t-test-alcohol-", Sys.Date(), ".csv"))
+  )
